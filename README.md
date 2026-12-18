@@ -91,7 +91,7 @@ cd tuneloader
 tuneloader installs the `spotdl-get` CLI and `spotdl-gui` Qt5 window on Linux with one command after `git clone`:
 
 ```bash
-git clone https://github.com/<your-account>/tuneloader.git && cd tuneloader && ./install.sh
+git clone https://github.com/CanchezAK/tuneloader.git && cd tuneloader && ./install.sh
 ```
 
 Requirements: git, Python >= 3.11 (CPython 3.11–3.15, x86_64 or aarch64, glibc). No sudo.
