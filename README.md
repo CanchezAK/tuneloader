@@ -11,7 +11,7 @@
 Нужны только `git` и `python3` версии 3.11 или новее. Права root и пакетный менеджер не нужны.
 
 ```bash
-git clone https://github.com/<ваш-аккаунт>/tuneloader.git
+git clone https://github.com/CanchezAK/tuneloader.git
 cd tuneloader
 ./install.sh
 ```
