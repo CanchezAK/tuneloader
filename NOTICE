@@ -1,0 +1,24 @@
+tuneloader
+Copyright (c) 2026 tuneloader contributors
+Licensed under the tuneloader license (see LICENSE): own code only.
+
+The tuneloader license applies only to tuneloader's own code. Vendored third-party
+components in vendor/ (spotdl MIT, spotapi GPL-3.0, mutagen GPL, pykakasi GPL,
+yt-dlp Unlicense, etc.) remain under their own licenses; the tuneloader terms do not
+apply to them. GPL-licensed parts may be used and redistributed under the GPL terms.
+Because GPL-3.0 components are bundled, the use restriction applies only to
+tuneloader's own code.
+
+This repository redistributes third-party Python packages in vendor/wheels.
+Their licenses are listed in licenses/README.md and reproduced in licenses/<package>/.
+
+Modified packages (changes marked "spotdl-get patch"):
+- spotapi 1.2.8 (GPL-3.0): request timeouts/retries, on-disk hash cache. Sources: vendor/patched-src/spotapi-1.2.8
+- spotdl 4.6.0 (MIT): fast view counts via YouTube Music. Sources: vendor/patched-src/spotdl-4.6.0
+- requests 2.34.2 (Apache-2.0): default timeout. Sources: vendor/patched-src/requests-2.34.2
+
+Because spotapi is GPL-3.0, redistribution of the combined bundle must comply with GPL-3.0.
+
+Downloaded at install time (not included): PyQt5 (GPL-3.0), FFmpeg static builds from johnvansickle.com (GPL-3.0), Deno (MIT).
+
+Not affiliated with Spotify.

@@ -1,0 +1,115 @@
+ЛИЦЕНЗИЯ TUNELOADER
+(для собственного кода tuneloader)
+
+Copyright (c) 2026 tuneloader contributors
+
+Основной текст — на русском языке. Ниже приведён перевод на английский.
+При расхождении между версиями преимущество имеет русский текст.
+
+ОБЛАСТЬ ДЕЙСТВИЯ
+
+Настоящая лицензия распространяется только на собственный код проекта tuneloader:
+исходные файлы в src/, install.sh, share/, документацию и прочие файлы репозитория,
+созданные авторами tuneloader.
+
+Она НЕ распространяется на сторонние компоненты, включённые в каталог vendor/
+(в том числе spotdl — MIT, spotapi — GPL-3.0, mutagen — GPL-2.0-or-later,
+pykakasi — GPL-3.0-or-later, Unidecode — GPL, yt-dlp — Unlicense и другие),
+а также на компоненты, которые установщик скачивает отдельно (PyQt5, FFmpeg, Deno).
+Эти компоненты остаются под своими собственными лицензиями; их перечень и тексты
+приведены в licenses/. Компоненты под GPL можно использовать и распространять
+на условиях соответствующей лицензии GPL. Изменения, внесённые в сторонние
+компоненты, подчиняются лицензии соответствующего компонента.
+
+1. ИСПОЛЬЗОВАНИЕ
+
+Запуск и использование программы разрешены в любом месте, где доступ к YouTube
+и/или Spotify ФАКТИЧЕСКИ ограничен: заблокирован, замедлен, сервис недоступен
+или не предоставляется. Это не зависит от того, признаёт ли такое ограничение
+официально государство или кто-либо ещё. Решающее значение имеет фактическое
+положение дел.
+
+2. ИЗМЕНЕНИЕ
+
+Изменять, дополнять программу и создавать на её основе производные работы
+разрешено где угодно, без территориальных ограничений.
+
+3. ИЗМЕНЁННЫЕ ВЕРСИИ И ВКЛАДЫ
+
+Вклады от третьих лиц в основной репозиторий не принимаются. Изменённые версии
+следует хранить в собственных форках или ветках. Автор не принимает pull request'ы
+и коммиты третьих лиц в основную ветку. Это правило о порядке разработки
+и не ограничивает права на изменение, предоставленные пунктом 2.
+
+4. УКАЗАНИЕ АВТОРСТВА
+
+При распространении программы или производных работ необходимо сохранять
+настоящее уведомление об авторских правах и текст лицензии.
+
+5. ОТКАЗ ОТ ГАРАНТИЙ
+
+ПРОГРАММА ПРЕДОСТАВЛЯЕТСЯ «КАК ЕСТЬ», БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ, ЯВНЫХ ИЛИ
+ПОДРАЗУМЕВАЕМЫХ, ВКЛЮЧАЯ, ПОМИМО ПРОЧЕГО, ГАРАНТИИ ТОВАРНОЙ ПРИГОДНОСТИ,
+ПРИГОДНОСТИ ДЛЯ ОПРЕДЕЛЁННОЙ ЦЕЛИ И НЕНАРУШЕНИЯ ПРАВ. НИ ПРИ КАКИХ
+ОБСТОЯТЕЛЬСТВАХ АВТОРЫ ИЛИ ПРАВООБЛАДАТЕЛИ НЕ НЕСУТ ОТВЕТСТВЕННОСТИ
+ЗА КАКИЕ-ЛИБО ПРЕТЕНЗИИ, УБЫТКИ ИЛИ ИНУЮ ОТВЕТСТВЕННОСТЬ, ВОЗНИКШИЕ
+ИЗ ПРОГРАММЫ, ЕЁ ИСПОЛЬЗОВАНИЯ ИЛИ ИНЫХ ДЕЙСТВИЙ С ПРОГРАММОЙ.
+
+----------------------------------------------------------------------
+
+TUNELOADER LICENSE
+(for tuneloader's own code)
+
+Copyright (c) 2026 tuneloader contributors
+
+English translation. The Russian text above prevails in case of discrepancy.
+
+SCOPE
+
+This license applies only to tuneloader's own code: the source files in src/,
+install.sh, share/, documentation and other repository files created by the
+tuneloader authors.
+
+It does NOT apply to third-party components included in the vendor/ directory
+(including spotdl — MIT, spotapi — GPL-3.0, mutagen — GPL-2.0-or-later,
+pykakasi — GPL-3.0-or-later, Unidecode — GPL, yt-dlp — Unlicense and others),
+nor to components downloaded separately by the installer (PyQt5, FFmpeg, Deno).
+Those components remain under their own licenses; see licenses/ for the list and
+texts. GPL-licensed components may be used and redistributed under the terms of
+the applicable GPL license. Modifications to third-party components are governed
+by the license of the respective component.
+
+1. USE
+
+Running and using the program is permitted anywhere where access to YouTube
+and/or Spotify is FACTUALLY restricted: blocked, throttled, or the service is
+unavailable or not offered. This applies regardless of whether the government or
+anyone else officially recognizes such restriction. The factual situation is
+decisive.
+
+2. MODIFICATION
+
+Modifying and extending the program and creating derivative works based on it is
+permitted everywhere, without territorial restrictions.
+
+3. MODIFIED VERSIONS AND CONTRIBUTIONS
+
+Contributions from third parties are not accepted into the upstream repository.
+Modified versions must be kept in their own forks or branches. The author does
+not accept pull requests or commits from third parties into the main branch.
+This is a development-process rule and does not limit the modification rights
+granted in section 2.
+
+4. ATTRIBUTION
+
+When redistributing the program or derivative works, this copyright notice and
+the license text must be retained.
+
+5. DISCLAIMER OF WARRANTY
+
+THE PROGRAM IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE PROGRAM OR THE USE
+OR OTHER DEALINGS IN THE PROGRAM.

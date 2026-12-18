@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=spotdl-get
+GenericName=Загрузка музыки
+Comment=Скачать трек, альбом или плейлист по ссылке (tuneloader)
+Exec=spotdl-gui
+Icon=spotdl-get
+Terminal=false
+Categories=AudioVideo;Audio;Network;
+Keywords=spotify;spotdl;music;yt-dlp;

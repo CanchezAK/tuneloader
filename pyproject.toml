@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tuneloader"
+version = "3.0.0"
+description = "Reliable offline-friendly music downloader (commands: spotdl-get, spotdl-gui) with vendored, patched dependencies"
+readme = "README.md"
+license = { text = "LicenseRef-Tuneloader" }
+requires-python = ">=3.11"
+# Зависимости намеренно не указаны: все они лежат в vendor/wheels и ставятся через ./install.sh
+
+[project.scripts]
+spotdl-get = "spotdl_get.cli:run"
+spotdl-gui = "spotdl_get.gui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
