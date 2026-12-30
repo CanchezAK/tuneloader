@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tuneloader"
-version = "3.0.0"
+version = "3.1.0"
 description = "Reliable offline-friendly music downloader (commands: spotdl-get, spotdl-gui) with vendored, patched dependencies"
 readme = "README.md"
 license = { text = "LicenseRef-Tuneloader" }

@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Этап 3: yt-dlp (кэш cookies Chrome, стратегии с памятью) + ffmpeg + теги/обложка."""
-import os, re, sys, time, shutil, tempfile, subprocess, threading
+"""Этап 3: yt-dlp (кэш cookies браузера, стратегии с памятью) + ffmpeg + теги/обложка."""
+import os, re, sys, time, shutil, tempfile, subprocess
 from pathlib import Path
-from .common import say, COOKIES_F, is_youtube, LOCK
+from .common import say, is_youtube, LOCK
+from .cookies import Cookies, COOKIE_MAX_AGE  # noqa: F401  — реэкспорт для CLI
 
 YTDLP_TIMEOUT = 90
-COOKIE_MAX_AGE = 6 * 3600
 GLOBAL_ERR = re.compile(r"Sign in to confirm|not a bot|cookies database|could not find chrome|cookie|"
                         r"timed out|таймаут|Connection|Network|Temporary failure|HTTP Error 429|"
                         r"Too Many Requests|Unable to download API page|Failed to resolve|HTTP Error 403|нет файла", re.I)
@@ -23,51 +23,6 @@ STRATS = {
     "cookies-file-www": {"cookies": "file", "www": True},
     "no-cookies": {},
 }
-
-
-class Cookies:
-    def __init__(self, browser="chrome"):
-        self.browser = browser
-        self.lock = threading.Lock()
-        self.refreshed = False
-        self.failed = False
-
-    def ensure(self, force=False):
-        with self.lock:
-            fresh = COOKIES_F.exists() and time.time() - COOKIES_F.stat().st_mtime < COOKIE_MAX_AGE
-            if fresh and not force:
-                return COOKIES_F
-            if force and self.refreshed:
-                return COOKIES_F if COOKIES_F.exists() else None
-            if self.failed and not force:
-                return COOKIES_F if COOKIES_F.exists() else None
-            t = time.time()
-            try:
-                from yt_dlp.cookies import extract_cookies_from_browser
-                from http.cookiejar import MozillaCookieJar
-                jar = extract_cookies_from_browser(self.browser)
-                tmp = Path(str(COOKIES_F) + ".tmp")
-                mj = MozillaCookieJar(str(tmp))
-                n = 0
-                for c in jar:
-                    d = c.domain.lstrip(".")
-                    if d.endswith(("youtube.com", "google.com", "youtu.be", "soundcloud.com")):
-                        mj.set_cookie(c)
-                        n += 1
-                old = os.umask(0o077)
-                try:
-                    mj.save(ignore_discard=True, ignore_expires=True)
-                finally:
-                    os.umask(old)
-                os.chmod(tmp, 0o600)
-                os.replace(tmp, COOKIES_F)
-                if force:
-                    self.refreshed = True
-                say(f"[3/3 yt-dlp] cookies Chrome экспортированы ({n} шт., {time.time() - t:.1f} с)")
-            except Exception as e:
-                self.failed = True
-                say(f"[3/3 yt-dlp] не удалось экспортировать cookies Chrome: {type(e).__name__}: {str(e)[:150]}")
-            return COOKIES_F if COOKIES_F.exists() else None
 
 
 def _files(d):
@@ -92,7 +47,16 @@ class DownloadStage:
             os.chmod(dst, 0o600)
             args = ["--cookies", str(dst)]
         elif st.get("cookies") == "browser":
-            args = ["--cookies-from-browser", self.cookies.browser]
+            if self.cookies.uses_file:
+                src = self.cookies.ensure()
+                if not src:
+                    return None, "нет файла cookies"
+                dst = Path(tmpdir) / "cookies.txt"
+                shutil.copy(src, dst)
+                os.chmod(dst, 0o600)
+                args = ["--cookies", str(dst)]
+            else:
+                args = ["--cookies-from-browser", self.cookies.browser_spec()]
         args += st.get("args", [])
         fsel = "bestaudio[ext=m4a]/bestaudio/best" if self.fmt == "m4a" else "bestaudio/best"
         cmd = [sys.executable, "-m", "yt_dlp", "--no-playlist", "--no-warnings", "--socket-timeout", "15",
@@ -128,8 +92,9 @@ class DownloadStage:
                     return keep, sname, []
                 shutil.rmtree(tmpdir, ignore_errors=True)
                 say(f"{tag} [3/3 yt-dlp] «{sname}» не сработала ({time.time() - t:.1f} с): {err}")
-                if attempt == 1 and sname == "cookies-file" and BOT_ERR.search(err or "") and not self.cookies.refreshed:
-                    say(f"{tag} [3/3 yt-dlp] бот-проверка — обновляю cookies из Chrome и повторяю")
+                if (attempt == 1 and sname == "cookies-file" and BOT_ERR.search(err or "")
+                        and not self.cookies.refreshed and not self.cookies.uses_file):
+                    say(f"{tag} [3/3 yt-dlp] бот-проверка — обновляю cookies из браузера и повторяю")
                     self.cookies.ensure(force=True)
                     continue
                 errs.append(f"{sname}: {err}")
