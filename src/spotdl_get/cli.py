@@ -3,7 +3,7 @@
 
   [1/3 Spotify]  метаданные: spotapi (кэш хэшей, таймауты) -> fallback embed Spotify
   [2/3 поиск]    YouTube Music / YouTube (spotdl) -> yt-dlp ytsearch -> SoundCloud
-  [3/3 yt-dlp]   скачивание (cookies Chrome из кэша, запоминание удачной стратегии) -> ffmpeg -> теги + обложка
+  [3/3 yt-dlp]   скачивание (cookies браузера или файла, запоминание удачной стратегии) -> ffmpeg -> теги + обложка
 
 Использование:
   spotdl-get <ссылка|spotify:URI|spotify.link|текст> [ещё...] [опции]
@@ -16,7 +16,16 @@
   --refresh             заново запросить Spotify (плейлист/трек/хэши)
   --no-spotapi          не использовать spotapi, сразу embed Spotify
   --no-m3u              не создавать .m3u8 для плейлистов/альбомов
-  --refresh-cookies     заново экспортировать cookies из Chrome
+  --refresh-cookies     заново экспортировать cookies из браузера
+  --cookies-from-browser BROWSER
+                        chrome | chromium | firefox | brave | edge | opera | vivaldi (по умолчанию chrome)
+  --browser-profile ПАПКА
+                        папка профиля браузера, можно с ~.
+                        Пример для Chrome из Flatpak: ~/.var/app/com.google.Chrome/config/google-chrome
+                        Если не указано и обычный каталог браузера не найден, программа сама
+                        проверяет типичные пути Flatpak (Chrome, Chromium, Firefox, Brave).
+  --cookies FILE        файл cookies.txt в формате Netscape (экспорт из браузера).
+                        Если заданы и файл, и браузер, используется файл.
   --reset-strategy      забыть запомненные удачные стратегии
   --update              обновить yt-dlp (и deno) внутри окружения tuneloader
   --update-all          то же, что --update (spotdl входит в состав программы)
@@ -26,10 +35,11 @@ import os, sys, time, shutil, subprocess
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
-from .common import say, Store, load_config, vid_of, is_youtube, elapsed, LOCK, HOME, COOKIES_F, setup_environment
+from .common import say, Store, load_config, vid_of, is_youtube, elapsed, LOCK, HOME, setup_environment
 from . import spotify as sp
 from .search import SearchStage, song_obj
 from .download import DownloadStage, Cookies, GLOBAL_ERR
+from .cookies import CookieError, validate_cookies_file, resolve_browser_profile, normalize_browser
 
 MAX_ALT_ROUNDS = 4
 TRACK_BUDGET = 240
@@ -73,7 +83,21 @@ def show_version():
 
 def parse_args(argv):
     o = {"inputs": [], "dir": None, "output": None, "format": None, "bitrate": None, "threads": None,
-         "refresh": False, "m3u": True, "reset": False, "no_spotapi": False, "refresh_cookies": False}
+         "refresh": False, "m3u": True, "reset": False, "no_spotapi": False, "refresh_cookies": False,
+         "cookies": None, "browser": "chrome", "browser_profile": None}
+
+    def take(flag, inline=None):
+        if inline is not None:
+            if inline == "":
+                print(f"spotdl-get: у {flag} нужно значение", file=sys.stderr)
+                sys.exit(2)
+            return inline
+        val = next(it, None)
+        if val is None or (isinstance(val, str) and val.startswith("-") and flag not in ("-o", "--output")):
+            print(f"spotdl-get: у {flag} нужно значение", file=sys.stderr)
+            sys.exit(2)
+        return val
+
     it = iter(argv)
     for a in it:
         if a in ("-h", "--help"):
@@ -85,17 +109,25 @@ def parse_args(argv):
         elif a == "--update-all":
             sys.exit(do_update(True))
         elif a in ("-o", "--output"):
-            o["output"] = next(it, None)
+            o["output"] = take(a)
         elif a.startswith("--output="):
             o["output"] = a.split("=", 1)[1]
         elif a in ("-d", "--dir"):
-            o["dir"] = next(it, None)
+            o["dir"] = take(a)
+        elif a.startswith("--dir="):
+            o["dir"] = a.split("=", 1)[1]
         elif a == "--format":
-            o["format"] = (next(it, "mp3") or "mp3").lower()
+            o["format"] = (take(a) or "mp3").lower()
+        elif a.startswith("--format="):
+            o["format"] = (a.split("=", 1)[1] or "mp3").lower()
         elif a == "--bitrate":
-            o["bitrate"] = next(it, None)
+            o["bitrate"] = take(a)
+        elif a.startswith("--bitrate="):
+            o["bitrate"] = a.split("=", 1)[1]
         elif a in ("--threads", "-t"):
-            o["threads"] = max(1, int(next(it, "3")))
+            o["threads"] = max(1, int(take(a)))
+        elif a.startswith("--threads="):
+            o["threads"] = max(1, int(a.split("=", 1)[1]))
         elif a == "--refresh":
             o["refresh"] = True
         elif a == "--no-m3u":
@@ -110,12 +142,32 @@ def parse_args(argv):
             o["no_spotapi"] = True
         elif a == "--refresh-cookies":
             o["refresh_cookies"] = True
+        elif a == "--cookies":
+            o["cookies"] = take(a)
+        elif a.startswith("--cookies="):
+            o["cookies"] = take(a, a.split("=", 1)[1])
+        elif a == "--cookies-from-browser":
+            o["browser"] = take(a)
+        elif a.startswith("--cookies-from-browser="):
+            o["browser"] = take(a, a.split("=", 1)[1])
+        elif a in ("--browser-profile", "--cookies-from-browser-profile"):
+            o["browser_profile"] = take(a)
+        elif a.startswith("--browser-profile="):
+            o["browser_profile"] = take(a, a.split("=", 1)[1])
+        elif a.startswith("--cookies-from-browser-profile="):
+            o["browser_profile"] = take(a, a.split("=", 1)[1])
         elif a == "download":
             continue
         elif a.startswith("-"):
             print(f"spotdl-get: опция {a} не поддерживается, пропускаю", file=sys.stderr)
         else:
             o["inputs"].append(a)
+    spec = (o.get("browser") or "chrome").strip()
+    if ":" in spec:
+        name, _, rest = spec.partition(":")
+        o["browser"] = name
+        if rest and not o["browser_profile"]:
+            o["browser_profile"] = rest
     return o
 
 
@@ -143,14 +195,28 @@ def main(argv=None):
     if o["reset"]:
         store.state = {}
         store.save_state()
+    try:
+        browser = normalize_browser(o["browser"])
+        if o["cookies"]:
+            cookie_path = validate_cookies_file(o["cookies"])
+            say(f"cookies: файл {cookie_path} (файл важнее браузера)")
+            if o["browser_profile"] or o["refresh_cookies"] or browser != "chrome":
+                say("cookies: указан файл — браузер и --refresh-cookies не используются")
+        else:
+            cookie_path = None
+            if o["browser_profile"]:
+                resolve_browser_profile(browser, o["browser_profile"])
+    except CookieError as e:
+        print(f"spotdl-get: {e}", file=sys.stderr)
+        return 2
     sp.patch_network()
     import logging
     logging.disable(logging.CRITICAL)
 
     spot = sp.SpotifyStage(cfg, store, no_spotapi=o["no_spotapi"], refresh=o["refresh"])
     search = SearchStage(cfg, store, fmt)
-    cookies = Cookies()
-    if o["refresh_cookies"]:
+    cookies = Cookies(browser=browser, profile=o["browser_profile"], cookie_file=cookie_path)
+    if o["refresh_cookies"] and not cookies.uses_file:
         cookies.ensure(force=True)
     dl = DownloadStage(cfg, store, fmt, cookies)
 

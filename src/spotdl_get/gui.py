@@ -6,7 +6,7 @@ from PyQt5.QtCore import QProcess, QTimer, Qt, QProcessEnvironment
 from PyQt5.QtGui import QFont, QTextCursor
 from PyQt5.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
                              QPlainTextEdit, QLineEdit, QPushButton, QComboBox, QCheckBox, QSpinBox,
-                             QProgressBar, QFileDialog, QMessageBox)
+                             QProgressBar, QFileDialog, QMessageBox, QDialog, QDialogButtonBox)
 
 HOME = Path.home()
 CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
@@ -32,7 +32,7 @@ class Win(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("spotdl-get — загрузка из Spotify")
-        self.resize(820, 620)
+        self.resize(900, 760)
         s = load_settings()
         self.proc = None
         self.mode = None
@@ -72,7 +72,40 @@ class Win(QWidget):
         self.nom3u = QCheckBox("Без .m3u8")
         self.nom3u.setChecked(bool(s.get("no_m3u", False)))
         g.addWidget(self.nom3u, 2, 3, 1, 3)
+
+        g.addWidget(QLabel("Браузер:"), 3, 0)
+        self.browser = QComboBox()
+        self.browser.addItems(["chrome", "chromium", "firefox", "brave", "edge", "vivaldi", "opera"])
+        self.browser.setCurrentText(s.get("browser", "chrome"))
+        g.addWidget(self.browser, 3, 1)
         lay.addLayout(g)
+
+        g2 = QGridLayout()
+        g2.addWidget(QLabel("Профиль:"), 0, 0)
+        self.profile = QLineEdit(s.get("browser_profile") or "")
+        self.profile.setPlaceholderText("необязательно, напр. ~/.var/app/com.google.Chrome/config/google-chrome")
+        g2.addWidget(self.profile, 0, 1)
+        pb = QPushButton("Выбрать…")
+        pb.clicked.connect(self.pick_profile)
+        g2.addWidget(pb, 0, 2)
+
+        g2.addWidget(QLabel("Cookies:"), 1, 0)
+        self.cookies = QLineEdit(s.get("cookies") or "")
+        self.cookies.setPlaceholderText("необязательно: файл cookies.txt (важнее браузера)")
+        g2.addWidget(self.cookies, 1, 1)
+        cookie_btns = QHBoxLayout()
+        cb = QPushButton("Add cookies file")
+        cb.clicked.connect(self.pick_cookies)
+        paste_b = QPushButton("Вставить…")
+        paste_b.clicked.connect(self.paste_cookies)
+        cookie_btns.addWidget(cb)
+        cookie_btns.addWidget(paste_b)
+        g2.addLayout(cookie_btns, 1, 2)
+        hint = QLabel("Если указаны и файл cookies, и браузер, используется файл. "
+                      "Для Chrome из Flatpak укажите папку профиля или оставьте поле пустым — путь будет найден сам.")
+        hint.setWordWrap(True)
+        g2.addWidget(hint, 2, 0, 1, 3)
+        lay.addLayout(g2)
 
         h = QHBoxLayout()
         self.start_b = QPushButton("▶ Скачать")
@@ -107,6 +140,52 @@ class Win(QWidget):
         if d:
             self.dir.setText(d)
 
+    def pick_profile(self):
+        start = self.profile.text().strip() or str(HOME / ".var" / "app")
+        if start.startswith("~"):
+            start = os.path.expanduser(start)
+        d = QFileDialog.getExistingDirectory(self, "Папка профиля браузера", start)
+        if d:
+            self.profile.setText(d)
+
+    def pick_cookies(self):
+        start = self.cookies.text().strip() or str(HOME)
+        if start.startswith("~"):
+            start = os.path.expanduser(start)
+        path, _ = QFileDialog.getOpenFileName(self, "Add cookies file", start, "cookies.txt (*.txt);;Все файлы (*)")
+        if path:
+            self.cookies.setText(path)
+
+    def paste_cookies(self):
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Вставить cookies.txt")
+        dlg.resize(640, 360)
+        v = QVBoxLayout(dlg)
+        v.addWidget(QLabel("Вставьте содержимое cookies.txt (формат Netscape) и нажмите «Сохранить»."))
+        edit = QPlainTextEdit()
+        v.addWidget(edit)
+        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+        v.addWidget(buttons)
+        if dlg.exec_() != QDialog.Accepted:
+            return
+        try:
+            from spotdl_get.cookies import save_pasted_cookies, CookieError
+        except ImportError:
+            sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+            from spotdl_get.cookies import save_pasted_cookies, CookieError
+        try:
+            saved = save_pasted_cookies(edit.toPlainText())
+        except CookieError as e:
+            QMessageBox.warning(self, "spotdl-get", str(e))
+            return
+        except Exception as e:
+            QMessageBox.warning(self, "spotdl-get", f"не удалось сохранить cookies: {e}")
+            return
+        self.cookies.setText(str(saved))
+        QMessageBox.information(self, "spotdl-get", f"Cookies сохранены в {saved}")
+
     def open_dir(self):
         QProcess.startDetached("xdg-open", [self.dir.text()])
 
@@ -139,15 +218,40 @@ class Win(QWidget):
         if not urls:
             QMessageBox.information(self, "spotdl-get", "Вставьте хотя бы одну ссылку.")
             return
-        args = urls + ["--dir", self.dir.text(), "--format", self.fmt.currentText(), "--threads", str(self.thr.value())]
+        cookies_path = self.cookies.text().strip()
+        profile_path = self.profile.text().strip()
+        if cookies_path:
+            try:
+                from spotdl_get.cookies import validate_cookies_file, CookieError
+            except ImportError:
+                sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+                from spotdl_get.cookies import validate_cookies_file, CookieError
+            try:
+                validate_cookies_file(cookies_path)
+            except CookieError as e:
+                QMessageBox.warning(self, "spotdl-get", str(e))
+                return
+        elif profile_path:
+            expanded = os.path.expanduser(profile_path)
+            if not os.path.isdir(expanded):
+                QMessageBox.warning(self, "spotdl-get", f"Папка профиля браузера не найдена:\n{expanded}")
+                return
+        args = urls + ["--dir", self.dir.text(), "--format", self.fmt.currentText(), "--threads", str(self.thr.value()),
+                       "--cookies-from-browser", self.browser.currentText()]
         if self.br.currentText() != "по умолчанию":
             args += ["--bitrate", self.br.currentText()]
         if self.refresh.isChecked():
             args.append("--refresh")
         if self.nom3u.isChecked():
             args.append("--no-m3u")
+        if cookies_path:
+            args += ["--cookies", cookies_path]
+        elif profile_path:
+            args += ["--browser-profile", profile_path]
         save_settings({"dir": self.dir.text(), "format": self.fmt.currentText(), "bitrate": self.br.currentText(),
-                       "threads": self.thr.value(), "no_m3u": self.nom3u.isChecked()})
+                       "threads": self.thr.value(), "no_m3u": self.nom3u.isChecked(),
+                       "browser": self.browser.currentText(), "browser_profile": profile_path,
+                       "cookies": cookies_path})
         self.log.clear()
         self.bar.setMaximum(max(1, len(urls)))
         self.bar.setValue(0)
@@ -203,6 +307,10 @@ class Win(QWidget):
             QApplication.instance().quit()
 
     def closeEvent(self, e):
+        save_settings({"dir": self.dir.text(), "format": self.fmt.currentText(), "bitrate": self.br.currentText(),
+                       "threads": self.thr.value(), "no_m3u": self.nom3u.isChecked(),
+                       "browser": self.browser.currentText(), "browser_profile": self.profile.text().strip(),
+                       "cookies": self.cookies.text().strip()})
         if self.proc and self.proc.state() != QProcess.NotRunning:
             if QMessageBox.question(self, "spotdl-get", "Загрузка идёт. Остановить и выйти?") != QMessageBox.Yes:
                 e.ignore()

@@ -14,6 +14,8 @@ LISTS_F = CACHE / "lists.json"
 HASH_F = CACHE / "spotapi_hashes.json"
 STATE_F = CACHE / "state.json"
 COOKIES_F = CACHE / "chrome_cookies.txt"
+COOKIES_META_F = CACHE / "cookies_meta.json"
+CONFIG_DIR = XDG_CONFIG / "spotdl-get"
 CONFIG_F = XDG_CONFIG / "spotdl" / "config.json"
 CONFIG_F2 = HOME / ".spotdl" / "config.json"
 # Каталог установки (venv, ffmpeg/deno): ~/.local/share/tuneloader
